@@ -39,15 +39,7 @@
           <option value="Kolkata">Kolkata</option>
         </select>
 
-        <button 
-          @click="exportCSV"
-          class="p-2 py-2 px-3 rounded-xl bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-600 hover:text-white transition-all text-sm flex items-center gap-2 w-full sm:w-auto justify-center"
-        >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Export CSV
-        </button>
+
 
         <button 
           @click="exportPDF"
@@ -59,15 +51,7 @@
           Export PDF
         </button>
 
-        <button 
-          @click="fetchDashboardData"
-          class="p-2 py-2 px-3 rounded-xl bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-600 hover:text-white transition-all text-sm flex items-center gap-2 w-full sm:w-auto justify-center"
-        >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.248 8H18.25" />
-          </svg>
-          Refresh
-        </button>
+
       </div>
     </div>
 
@@ -362,38 +346,179 @@ export default {
     };
 
     const exportPDF = () => {
-      window.print();
-    };
-
-    const exportCSV = () => {
       if (!kpis.value) return;
-      const data = [
-        ['Metric', 'Value'],
-        ['Total Vehicles', kpis.value.vehicles.total],
-        ['Available Vehicles', kpis.value.vehicles.available],
-        ['On Trip Vehicles', kpis.value.vehicles.on_trip],
-        ['In Shop Vehicles', kpis.value.vehicles.in_shop],
-        ['Retired Vehicles', kpis.value.vehicles.retired],
-        ['Active Trips', kpis.value.trips.active],
-        ['Pending Trips', kpis.value.trips.pending],
-        ['Fleet Utilization (%)', kpis.value.fleet_utilization_percent + '%'],
-        ['Gross Operations Revenue (INR)', kpis.value.financials.total_revenue],
-        ['Total Fuel Cost Rollup (INR)', kpis.value.financials.total_fuel_cost],
-        ['Total Maintenance Outflow (INR)', kpis.value.financials.total_maintenance_cost],
-        ['Auxiliary Expenses (INR)', kpis.value.financials.total_expenses],
-        ['Net Operations Margin (INR)', kpis.value.financials.net_profit]
-      ];
-      
-      let csvContent = "data:text/csv;charset=utf-8," 
-        + data.map(e => e.join(",")).join("\n");
-        
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `transitops_report_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+
+      const reportDate = new Date().toLocaleString('en-IN', {
+        dateStyle: 'full',
+        timeStyle: 'short'
+      });
+
+      const printWindow = window.open('', '_blank', 'width=900,height=800');
+      if (!printWindow) {
+        window.print();
+        return;
+      }
+
+      const typeFilter = filters.value.type || 'All Vehicle Types';
+      const regionFilter = filters.value.region || 'All Regions';
+
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>TransitOps Operations Report - ${new Date().toISOString().split('T')[0]}</title>
+          <style>
+            @page { size: A4; margin: 15mm; }
+            body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #ffffff; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #4f46e5; padding-bottom: 16px; margin-bottom: 24px; }
+            .brand { display: flex; align-items: center; gap: 12px; }
+            .logo { width: 38px; height: 38px; background: #4f46e5; color: #ffffff; border-radius: 8px; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+            .title { font-size: 22px; font-weight: 800; color: #0f172a; margin: 0; }
+            .subtitle { font-size: 13px; color: #64748b; margin-top: 2px; }
+            .meta { font-size: 11px; color: #475569; text-align: right; }
+            .filter-badge { display: inline-block; background: #f1f5f9; padding: 4px 10px; border-radius: 6px; font-size: 11px; color: #334155; font-weight: 600; margin-top: 6px; }
+            
+            .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin: 24px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+            
+            .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+            .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; text-align: left; }
+            .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: #64748b; }
+            .kpi-value { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 6px; }
+            .kpi-sub { font-size: 11px; font-weight: 400; color: #64748b; }
+
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+            th { background: #f1f5f9; color: #334155; text-align: left; padding: 10px 12px; font-weight: 700; border-bottom: 2px solid #cbd5e1; }
+            td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; color: #334155; }
+            tr:nth-child(even) td { background: #f8fafc; }
+
+            .text-right { text-align: right; }
+            .text-emerald { color: #059669; font-weight: 700; }
+            .text-rose { color: #dc2626; font-weight: 700; }
+
+            .footer { margin-top: 40px; padding-top: 15px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: #94a3b8; }
+
+            @media print {
+              body { padding: 0; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="brand">
+              <div class="logo">T</div>
+              <div>
+                <div class="title">TransitOps Operations Command</div>
+                <div class="subtitle">Real-time Fleet & Financial Intelligence Executive Summary</div>
+              </div>
+            </div>
+            <div class="meta">
+              <div><strong>Generated:</strong> ${reportDate}</div>
+              <div class="filter-badge">Type: ${typeFilter} | Region: ${regionFilter}</div>
+            </div>
+          </div>
+
+          <div class="section-title">Key Performance Indicators</div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Available Fleet</div>
+              <div class="kpi-value">${kpis.value.vehicles?.available || 0} <span class="kpi-sub">/ ${kpis.value.vehicles?.total || 0}</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Dispatches</div>
+              <div class="kpi-value">${kpis.value.trips?.active || 0}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Fleet Utilization</div>
+              <div class="kpi-value">${kpis.value.fleet_utilization_percent || 0}%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Net Operations Margin</div>
+              <div class="kpi-value">₹${formatNumber(kpis.value.financials?.net_profit)}</div>
+            </div>
+          </div>
+
+          <div class="section-title">Fleet Allocation Breakdown</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Status State</th>
+                <th>Count</th>
+                <th>Percentage of Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Available</td>
+                <td>${kpis.value.vehicles?.available || 0}</td>
+                <td>${kpis.value.vehicles?.total ? Math.round((kpis.value.vehicles.available / kpis.value.vehicles.total) * 100) : 0}%</td>
+              </tr>
+              <tr>
+                <td>On Trip</td>
+                <td>${kpis.value.vehicles?.on_trip || 0}</td>
+                <td>${kpis.value.vehicles?.total ? Math.round((kpis.value.vehicles.on_trip / kpis.value.vehicles.total) * 100) : 0}%</td>
+              </tr>
+              <tr>
+                <td>In Shop (Maintenance)</td>
+                <td>${kpis.value.vehicles?.in_shop || 0}</td>
+                <td>${kpis.value.vehicles?.total ? Math.round((kpis.value.vehicles.in_shop / kpis.value.vehicles.total) * 100) : 0}%</td>
+              </tr>
+              <tr>
+                <td>Retired</td>
+                <td>${kpis.value.vehicles?.retired || 0}</td>
+                <td>${kpis.value.vehicles?.total ? Math.round((kpis.value.vehicles.retired / kpis.value.vehicles.total) * 100) : 0}%</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="section-title">Operations Financial Ledger</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Financial Metric</th>
+                <th class="text-right">Amount (INR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Gross Operational Revenue</td>
+                <td class="text-right text-emerald">₹${formatNumber(kpis.value.financials?.total_revenue)}</td>
+              </tr>
+              <tr>
+                <td>Total Fuel Outflow</td>
+                <td class="text-right text-rose">₹${formatNumber(kpis.value.financials?.total_fuel_cost)}</td>
+              </tr>
+              <tr>
+                <td>Total Maintenance Expenses</td>
+                <td class="text-right text-rose">₹${formatNumber(kpis.value.financials?.total_maintenance_cost)}</td>
+              </tr>
+              <tr>
+                <td>Auxiliary Operating Expenses</td>
+                <td class="text-right text-rose">₹${formatNumber(kpis.value.financials?.total_expenses)}</td>
+              </tr>
+              <tr style="font-weight: bold; background: #e0e7ff;">
+                <td>Net Financial Margin</td>
+                <td class="text-right" style="color: #4338ca;">₹${formatNumber(kpis.value.financials?.net_profit)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="footer">
+            TransitOps Fleet Operations System &bull; Confidential Executive Report
+          </div>
+
+          <script>
+            window.onload = function() {
+              setTimeout(function() {
+                window.print();
+              }, 300);
+            };
+          <\/script>
+        </body>
+        </html>
+      `;
+
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
     };
 
     let tickerInterval = null;
@@ -418,8 +543,7 @@ export default {
       filters,
       fetchDashboardData,
       formatNumber,
-      exportPDF,
-      exportCSV
+      exportPDF
     };
   }
 }

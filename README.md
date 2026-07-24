@@ -5,9 +5,10 @@
 
 ---
 
-## 🌟 Features & Modules
+## 🌟 Key Features & Modules
 
-- **📊 Dashboard Engine**: Real-time KPI aggregation (Active/Available/Maintenance vehicles, Active/Pending trips, Drivers on duty, Fleet Utilization %), interactive filterable charts via Chart.js.
+- **📊 Dynamic Dashboard Engine**: Real-time KPI aggregation (Active/Available/Maintenance vehicles, Active/Pending trips, Drivers on duty, Fleet Utilization %), interactive filterable charts via Chart.js, and **City/Region Filtering** that dynamically updates all fleet metrics, trips, drivers, and financial ledgers per city.
+- **📄 Executive PDF Reports**: Single-click Executive PDF Report generation formatted with company branding, active filter metadata, KPI summaries, fleet status breakdown, and detailed financial operational ledgers.
 - **🚚 Vehicle Registry**: Complete master vehicle list CRUD, unique registration validation, lifecycle status tracking (*Available*, *On Trip*, *In Shop*, *Retired*), odometer & cost tracking.
 - **👨‍✈️ Driver Management**: Driver profile CRUD, license category & expiry validation, safety score calculations, driver status enum (*Available*, *On Trip*, *Off Duty*, *Suspended*), user account linking.
 - **📦 Trip Orchestrator**: Automated lifecycle state management (*Draft* ➔ *Dispatched* ➔ *Completed* / *Cancelled*), dispatch validation (payload capacity, license compliance, availability), automated odometer & fuel capture upon completion.
@@ -21,7 +22,7 @@
 
 ## 🛠️ Technology Stack
 
-- **Backend**: PHP 8.3+, Laravel 12, SQLite / MySQL, Sanctum Authentication
+- **Backend**: PHP 8.2+ (PHP 8.3 recommended), Laravel 12, SQLite / MySQL, Sanctum Authentication
 - **Frontend**: Vue 3 (Composition API), Pinia (State Management), Vue Router
 - **Styling**: Tailwind CSS v4, Lucide Vue Icons
 - **Charts**: Chart.js
@@ -29,21 +30,23 @@
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Getting Started & Installation
 
 ### Prerequisites
-- **PHP**: 8.2 or higher (8.3 recommended) with extensions: `pdo_sqlite`, `sqlite3`, `curl`, `mbstring`, `fileinfo`, `openssl`, `gd`, `zip`
-- **Node.js**: v20.15+ or v22+
-- **Composer**: v2.x
+
+Ensure you have the following installed on your system:
+- **PHP**: `8.2` or higher (`8.3` recommended) with extensions: `pdo_sqlite`, `sqlite3`, `curl`, `mbstring`, `fileinfo`, `openssl`, `gd`, `zip`
+- **Node.js**: `v20.15+` or `v22+`
+- **Composer**: `v2.x`
 
 ---
 
-### Installation Setup
+### Step-by-Step Installation Guide
 
 1. **Clone the Repository**
    ```bash
-   git clone <YOUR_REPOSITORY_URL>
-   cd Odoo-Hackathon-2026-main
+   git clone <YOUR_GITHUB_REPOSITORY_URL>
+   cd TransitOps
    ```
 
 2. **Environment Configuration**
@@ -78,17 +81,19 @@
 
 ## 🏃 Running the Application
 
-Start the Laravel backend and Vite frontend development servers:
+To run the application locally, start both the Laravel backend server and the Vite development server:
 
 ```bash
 # Terminal 1: Run Backend Server
 php artisan serve
+```
 
-# Terminal 2: Run Frontend Server (HMR)
+```bash
+# Terminal 2: Run Frontend Server (Vite HMR)
 npm run dev
 ```
 
-Visit the application at: **[http://127.0.0.1:8000](http://127.0.0.1:8000)**
+Visit the application in your browser at: **[http://127.0.0.1:8000](http://127.0.0.1:8000)**
 
 ---
 

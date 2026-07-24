@@ -22,12 +22,11 @@ class ReportAggregationService
      */
     public function getDashboardKPIs(array $filters = []): array
     {
+        $hasFilters = !empty($filters['type']) || !empty($filters['region']) || !empty($filters['status']);
         $cacheKey = 'dashboard_kpis_' . md5(json_encode($filters));
 
-        return Cache::remember($cacheKey, 60, function () use ($filters) {
+        return Cache::remember($cacheKey, 5, function () use ($filters, $hasFilters) {
             $vehicleQuery = Vehicle::query();
-            $tripQuery = Trip::query();
-            $driverQuery = Driver::query();
 
             // Apply vehicle filters
             if (!empty($filters['type'])) {
@@ -46,23 +45,60 @@ class ReportAggregationService
             $inShopVehicles = (clone $vehicleQuery)->where('status', VehicleStatus::InShop)->count();
             $retiredVehicles = (clone $vehicleQuery)->where('status', VehicleStatus::Retired)->count();
 
-            $activeTrips = $tripQuery->where('status', TripStatus::Dispatched)->count();
-            $pendingTrips = Trip::where('status', TripStatus::Draft)->count();
-            $completedTrips = Trip::where('status', TripStatus::Completed)->count();
+            $matchingVehicleIds = $hasFilters ? (clone $vehicleQuery)->pluck('id') : null;
 
-            $driversOnDuty = $driverQuery->where('status', DriverStatus::OnTrip)->count();
-            $availableDrivers = Driver::where('status', DriverStatus::Available)->count();
-            $totalDrivers = Driver::count();
+            // Trips
+            $tripQuery = Trip::query();
+            if ($matchingVehicleIds !== null) {
+                $tripQuery->whereIn('vehicle_id', $matchingVehicleIds);
+            }
+
+            $activeTrips = (clone $tripQuery)->where('status', TripStatus::Dispatched)->count();
+            $pendingTrips = (clone $tripQuery)->where('status', TripStatus::Draft)->count();
+            $completedTrips = (clone $tripQuery)->where('status', TripStatus::Completed)->count();
+
+            // Drivers
+            if ($matchingVehicleIds !== null) {
+                $activeDriverIds = Trip::whereIn('vehicle_id', $matchingVehicleIds)
+                    ->where('status', TripStatus::Dispatched)
+                    ->pluck('driver_id')
+                    ->filter()
+                    ->unique();
+                $driversOnDuty = $activeDriverIds->count();
+
+                $allDriverIds = Trip::whereIn('vehicle_id', $matchingVehicleIds)
+                    ->pluck('driver_id')
+                    ->filter()
+                    ->unique();
+                $totalDrivers = max($allDriverIds->count(), $driversOnDuty);
+                $availableDrivers = max(0, Driver::where('status', DriverStatus::Available)->count());
+            } else {
+                $driversOnDuty = Driver::where('status', DriverStatus::OnTrip)->count();
+                $availableDrivers = Driver::where('status', DriverStatus::Available)->count();
+                $totalDrivers = Driver::count();
+            }
 
             // Fleet utilization % = vehicles on trip / (total - retired) * 100
             $activeFleet = $totalVehicles - $retiredVehicles;
             $fleetUtilization = $activeFleet > 0 ? round(($onTripVehicles / $activeFleet) * 100, 2) : 0;
 
             // Financial KPIs
-            $totalRevenue = Trip::where('status', TripStatus::Completed)->sum('revenue');
-            $totalFuelCost = FuelLog::sum('total_cost');
-            $totalExpenses = Expense::sum('amount');
-            $totalMaintenanceCost = MaintenanceLog::sum('cost');
+            $completedTripQuery = Trip::where('status', TripStatus::Completed);
+            $fuelLogQuery = FuelLog::query();
+            $expenseQuery = Expense::query();
+            $maintenanceLogQuery = MaintenanceLog::query();
+
+            if ($matchingVehicleIds !== null) {
+                $completedTripQuery->whereIn('vehicle_id', $matchingVehicleIds);
+                $fuelLogQuery->whereIn('vehicle_id', $matchingVehicleIds);
+                $expenseQuery->whereIn('vehicle_id', $matchingVehicleIds);
+                $maintenanceLogQuery->whereIn('vehicle_id', $matchingVehicleIds);
+            }
+
+            $totalRevenue = $completedTripQuery->sum('revenue');
+            $totalFuelCost = $fuelLogQuery->sum('total_cost');
+            $totalExpenses = $expenseQuery->sum('amount');
+            $totalMaintenanceCost = $maintenanceLogQuery->sum('cost');
 
             return [
                 'vehicles' => [
