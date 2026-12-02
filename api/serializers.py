@@ -17,15 +17,24 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'name', 'role', 'role_id', 'created_at', 'updated_at']
+        fields = [
+            'id', 'username', 'email', 'name', 'role', 'role_id',
+            'department', 'designation', 'phone', 'monthly_salary',
+            'created_at', 'updated_at'
+        ]
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
         # Match laravel format where role_id is returned as an integer or null in list/detail
         rep['role_id'] = instance.role_id
-        # Support driver property if loaded
-        if hasattr(instance, 'driver_profiles') and instance.driver_profiles.exists():
-            rep['driver'] = DriverSerializer(instance.driver_profiles.first()).data
+        if 'monthly_salary' in rep and rep['monthly_salary'] is not None:
+            rep['monthly_salary'] = float(rep['monthly_salary'])
+        # Support driver property if loaded (omit nested user to avoid circular recursion)
+        if not self.context.get('omit_driver') and hasattr(instance, 'driver_profiles') and instance.driver_profiles.exists():
+            rep['driver'] = DriverSerializer(
+                instance.driver_profiles.first(),
+                context={**self.context, 'omit_user': True},
+            ).data
         else:
             rep['driver'] = None
         return rep
@@ -60,7 +69,7 @@ class VehicleSerializer(serializers.ModelSerializer):
         return rep
 
 class DriverSerializer(serializers.ModelSerializer):
-    user = UserSerializer(read_only=True)
+    user = serializers.SerializerMethodField()
     user_id = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.all(), source='user', write_only=True, required=False, allow_null=True
     )
@@ -71,15 +80,22 @@ class DriverSerializer(serializers.ModelSerializer):
         model = Driver
         fields = [
             'id', 'name', 'license_number', 'license_category', 'license_expiry_date', 
-            'contact_number', 'safety_score', 'status', 'user', 'user_id', 
+            'contact_number', 'safety_score', 'daily_salary', 'per_km_rate',
+            'daily_expense_allowance', 'status', 'user', 'user_id', 
             'is_license_expired', 'days_until_expiry', 'created_at', 'updated_at'
         ]
+
+    def get_user(self, obj):
+        if self.context.get('omit_user') or not obj.user:
+            return None
+        return UserSerializer(obj.user, context={**self.context, 'omit_driver': True}).data
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
         rep['user_id'] = instance.user_id
-        if 'safety_score' in rep and rep['safety_score'] is not None:
-            rep['safety_score'] = float(rep['safety_score'])
+        for field in ['safety_score', 'daily_salary', 'per_km_rate', 'daily_expense_allowance']:
+            if field in rep and rep[field] is not None:
+                rep[field] = float(rep[field])
         return rep
 
 class TripSerializer(serializers.ModelSerializer):

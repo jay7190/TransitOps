@@ -1,17 +1,27 @@
 <template>
   <div class="min-h-screen flex bg-[#090d16] text-slate-100 font-sans">
     
+    <!-- Mobile Backdrop -->
+    <div
+      v-if="sidebarOpen"
+      @click="sidebarOpen = false"
+      class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 md:hidden"
+    ></div>
+
     <!-- Sidebar -->
-    <aside class="w-64 bg-[#0d1527] border-r border-slate-800 flex flex-col justify-between flex-shrink-0 z-30 transition-all duration-300 md:translate-x-0" :class="{'translate-x-0': sidebarOpen, '-translate-x-full md:translate-x-0': !sidebarOpen}">
-      <div>
+    <aside
+      class="w-64 bg-[#0d1527] border-r border-slate-800 flex flex-col justify-between flex-shrink-0 z-40 transition-transform duration-300 fixed inset-y-0 left-0 h-screen md:sticky md:top-0 md:translate-x-0"
+      :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+    >
+      <div class="flex flex-col flex-1 min-h-0">
         <!-- Brand logo -->
-        <div class="h-16 flex items-center gap-3 px-6 border-b border-slate-800">
+        <div class="h-16 flex items-center gap-3 px-6 border-b border-slate-800 flex-shrink-0">
           <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-indigo-600/30">T</div>
           <span class="font-bold text-lg bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">TransitOps</span>
         </div>
 
         <!-- User role indicator -->
-        <div class="px-6 py-4 border-b border-slate-800/50 bg-slate-900/30">
+        <div class="px-6 py-4 border-b border-slate-800/50 bg-slate-900/30 flex-shrink-0">
           <p class="text-xs text-slate-500 font-medium">Logged in as</p>
           <p class="text-sm font-semibold text-white truncate">{{ user?.name }}</p>
           <span class="inline-flex items-center gap-1.5 px-2 py-0.5 mt-1.5 rounded-full bg-indigo-500/10 text-indigo-400 text-[10px] font-bold uppercase tracking-wider border border-indigo-500/20">
@@ -20,14 +30,15 @@
         </div>
 
         <!-- Navigation Menu -->
-        <nav class="p-4 space-y-1">
+        <nav class="p-4 space-y-1 flex-1 overflow-y-auto">
           <router-link 
             v-for="item in menuItems" 
             :key="item.name"
             :to="item.path"
             v-show="hasPermission(item.permission)"
-            class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group text-slate-400 hover:text-white hover:bg-slate-800/50"
-            active-class="bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-600/10 hover:text-indigo-400 font-semibold"
+            @click="sidebarOpen = false"
+            class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group text-slate-400 hover:text-white hover:bg-slate-800/50"
+            active-class="bg-indigo-600/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/15 hover:text-indigo-300 font-semibold"
           >
             <span class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" v-html="item.icon"></span>
             <span class="text-sm">{{ item.name }}</span>
@@ -50,7 +61,7 @@
     </aside>
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    <div class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
       
       <!-- Top navbar -->
       <header class="h-16 border-b border-slate-800/80 bg-[#0d1527]/60 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-20">
@@ -87,7 +98,7 @@
       </header>
 
       <!-- Main body routing -->
-      <main class="p-6 md:p-8 flex-1">
+      <main class="p-4 sm:p-6 lg:p-8 flex-1 w-full max-w-[1600px] mx-auto">
         <router-view />
       </main>
 
@@ -178,7 +189,18 @@ export default {
     };
 
     const currentRouteName = computed(() => {
-      return route.name || 'Dashboard';
+      const titles = {
+        Dashboard: 'Operations Command',
+        Vehicles: 'Vehicle Registry',
+        Drivers: 'Drivers & Safety Profiles',
+        Trips: 'Trip Orchestrator',
+        AIEstimator: 'AI Trip & Profit Estimator',
+        Maintenance: 'Maintenance Logs',
+        FuelExpenses: 'Fuel & Expenses',
+        Documents: 'Document Vault',
+        Settings: 'Staff Directory & RBAC',
+      };
+      return titles[route.name] || route.name || 'Dashboard';
     });
 
     const menuItems = [
@@ -207,6 +229,12 @@ export default {
         icon: '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" /></svg>'
       },
       {
+        name: 'AI Trip Estimator',
+        path: '/ai-estimator',
+        permission: 'dashboard.view',
+        icon: '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>'
+      },
+      {
         name: 'Maintenance Logs',
         path: '/maintenance',
         permission: 'maintenance.index',
@@ -225,7 +253,7 @@ export default {
         icon: '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>'
       },
       {
-        name: 'Settings & RBAC',
+        name: 'Staff & RBAC',
         path: '/settings',
         permission: 'roles.index',
         icon: '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>'

@@ -75,9 +75,9 @@
 
     <!-- Data Table -->
     <div class="bg-[#0d1527] border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-      <div class="overflow-x-auto">
+      <div class="overflow-x-auto overflow-y-auto max-h-[62vh]">
         <table class="w-full text-left border-collapse">
-          <thead>
+          <thead class="sticky top-0 bg-[#0d1527] z-10">
             <tr class="border-b border-slate-800 bg-slate-900/30 text-slate-400 text-xs font-bold uppercase tracking-wider">
               <th class="py-4 px-6 cursor-pointer hover:text-white" @click="setSort('registration_number')">Registration</th>
               <th class="py-4 px-6 cursor-pointer hover:text-white" @click="setSort('name')">Vehicle Name</th>

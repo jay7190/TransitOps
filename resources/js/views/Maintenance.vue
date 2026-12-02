@@ -82,7 +82,7 @@
                 v-model="form.notes" 
                 type="text" 
                 placeholder="e.g. Air filter, new brake pads"
-                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-650 text-xs focus:outline-none focus:border-indigo-500 transition-colors"
+                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-indigo-500 transition-colors"
               />
             </div>
 
@@ -102,9 +102,9 @@
       <!-- Right Column: Table List -->
       <div class="lg:col-span-8 space-y-6">
         <div class="bg-[#0d1527] border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto overflow-y-auto max-h-[62vh]">
             <table class="w-full text-left border-collapse">
-              <thead>
+              <thead class="sticky top-0 bg-[#0d1527] z-10">
                 <tr class="border-b border-slate-800 bg-slate-900/30 text-slate-400 text-[10px] font-bold uppercase tracking-wider">
                   <th class="py-3 px-4">Vehicle Details</th>
                   <th class="py-3 px-4">Issue / Description</th>
@@ -152,7 +152,7 @@
                       <button 
                         v-if="hasPermission('maintenance.delete')"
                         @click="deleteLog(log.id)" 
-                        class="p-1 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-450 hover:text-white border border-rose-500/20 transition-colors"
+                        class="p-1 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 transition-colors"
                       >
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

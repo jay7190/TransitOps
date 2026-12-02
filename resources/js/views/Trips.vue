@@ -7,10 +7,10 @@
     </div>
 
     <!-- Main Grid Layout: Form Left, List Right -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       
       <!-- Left Column: Dispatcher Form (Wizard) -->
-      <div v-if="hasPermission('trips.create')" class="lg:col-span-4 space-y-6">
+      <div v-if="hasPermission('trips.create')" class="xl:col-span-4 space-y-6">
         <div class="p-6 rounded-3xl bg-slate-900/40 border border-slate-800 space-y-5">
           <div class="flex justify-between items-center pb-3 border-b border-slate-800">
             <h2 class="text-lg font-bold text-white">Dispatch Wizard</h2>
@@ -43,10 +43,11 @@
                 <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Source*</label>
                 <input 
                   v-model="createForm.source" 
+                  list="trip-cities-list"
                   type="text" 
                   required 
                   placeholder="e.g. Mumbai"
-                  class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-655 text-xs focus:outline-none focus:border-indigo-500 transition-colors"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-indigo-500 transition-colors"
                 />
               </div>
 
@@ -54,13 +55,18 @@
                 <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Destination*</label>
                 <input 
                   v-model="createForm.destination" 
+                  list="trip-cities-list"
                   type="text" 
                   required 
                   placeholder="e.g. Pune"
-                  class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-655 text-xs focus:outline-none focus:border-indigo-500 transition-colors"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-indigo-500 transition-colors"
                 />
               </div>
             </div>
+
+            <datalist id="trip-cities-list">
+              <option v-for="city in cities" :key="city" :value="city" />
+            </datalist>
 
             <div class="space-y-1 text-left">
               <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Select Vehicle*</label>
@@ -85,7 +91,7 @@
               >
                 <option value="">Choose driver (Only Available)</option>
                 <option v-for="d in availableDrivers" :key="d.id" :value="d.id">
-                  {{ d.name }} (Score: {{ d.safety_score }})
+                  {{ d.name }} (Score: {{ d.safety_score }} | ₹{{ d.daily_salary }}/d)
                 </option>
               </select>
             </div>
@@ -125,6 +131,42 @@
               </div>
             </div>
 
+            <!-- AI Auto-Calculate Preview Card -->
+            <div v-if="aiEstimate" class="p-3.5 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 space-y-2 text-[11px]">
+              <div class="flex justify-between items-center border-b border-indigo-500/20 pb-1.5">
+                <span class="font-bold text-indigo-300 flex items-center gap-1.5">
+                  ⚡ AI Route & Profit Breakdown
+                </span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">
+                  {{ aiEstimate.fuel.estimated_liters }} L Fuel
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-300">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Fuel Charges:</span>
+                  <span class="text-rose-400 font-semibold">-₹{{ Math.round(aiEstimate.deductions.fuel_cost).toLocaleString('en-IN') }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Driver Salary:</span>
+                  <span class="text-rose-400 font-semibold">-₹{{ Math.round(aiEstimate.deductions.driver_salary).toLocaleString('en-IN') }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Driver Exp & Tolls:</span>
+                  <span class="text-rose-400 font-semibold">-₹{{ Math.round(aiEstimate.deductions.driver_expenses).toLocaleString('en-IN') }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Maintenance:</span>
+                  <span class="text-rose-400 font-semibold">-₹{{ Math.round(aiEstimate.deductions.maintenance_cost).toLocaleString('en-IN') }}</span>
+                </div>
+              </div>
+              <div class="flex justify-between items-center pt-1.5 border-t border-indigo-500/20">
+                <span class="font-bold text-white">Net Est. Profit ({{ aiEstimate.financials.profit_margin_percent }}%):</span>
+                <span class="font-extrabold text-sm" :class="aiEstimate.financials.net_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'">
+                  ₹{{ Math.round(aiEstimate.financials.net_profit).toLocaleString('en-IN') }}
+                </span>
+              </div>
+            </div>
+
             <button 
               type="submit"
               :disabled="isWeightWarningActive"
@@ -140,7 +182,7 @@
       </div>
 
       <!-- Right Column: Live Trips Directory -->
-      <div :class="hasPermission('trips.create') ? 'lg:col-span-8' : 'lg:col-span-12'" class="space-y-6">
+      <div :class="hasPermission('trips.create') ? 'xl:col-span-8' : 'xl:col-span-12'" class="space-y-6">
         
         <!-- Filters Panel -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-900/40 border border-slate-800">
@@ -167,9 +209,9 @@
 
         <!-- Table -->
         <div class="bg-[#0d1527] border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto overflow-y-auto max-h-[62vh]">
             <table class="w-full text-left border-collapse">
-              <thead>
+              <thead class="sticky top-0 bg-[#0d1527] z-10">
                 <tr class="border-b border-slate-800 bg-slate-900/30 text-slate-400 text-[10px] font-bold uppercase tracking-wider">
                   <th class="py-3 px-4">Route Details</th>
                   <th class="py-3 px-4">Vehicle</th>
@@ -230,7 +272,7 @@
                       <button 
                         v-if="(trip.status === 'Draft' || trip.status === 'Dispatched') && hasPermission('trips.update')"
                         @click="cancelTrip(trip.id)" 
-                        class="py-1 px-2 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-450 hover:text-white border border-rose-500/20 text-[10px] font-semibold transition-colors"
+                        class="py-1 px-2 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 text-[10px] font-semibold transition-colors"
                       >
                         Cancel
                       </button>
@@ -271,7 +313,7 @@
 
     <!-- Complete Trip Modal (Still needed for details capturing) -->
     <div v-if="completeModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div class="bg-[#0d1527] border border-slate-800 rounded-3xl w-full max-w-md shadow-2xl p-8 relative">
+      <div class="bg-[#0d1527] border border-slate-800 rounded-3xl w-full max-w-md shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
         <h2 class="text-xl font-bold text-white mb-6">Complete Trip Execution</h2>
         <p class="text-xs text-slate-400 mb-4">Record actual odometer distance traveled and fuel consumed to restore asset availability.</p>
 
@@ -331,7 +373,7 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import axios from 'axios';
 import { useAuthStore } from '../store';
 
@@ -344,6 +386,8 @@ export default {
     const trips = ref([]);
     const availableVehicles = ref([]);
     const availableDrivers = ref([]);
+    const cities = ref([]);
+    const aiEstimate = ref(null);
     const search = ref('');
     const filters = ref({ status: '' });
     const pagination = ref({ current_page: 1, last_page: 1 });
@@ -369,6 +413,7 @@ export default {
     });
 
     let debounceTimeout = null;
+    let aiDebounceTimeout = null;
 
     const fetchTrips = async () => {
       try {
@@ -389,15 +434,57 @@ export default {
 
     const fetchAvailableAssets = async () => {
       try {
-        const vRes = await axios.get('/vehicles', { params: { status: 'Available', per_page: 100 } });
+        const [vRes, dRes, cRes] = await Promise.all([
+          axios.get('/vehicles', { params: { status: 'Available', per_page: 100 } }),
+          axios.get('/drivers', { params: { status: 'Available', dispatchable: 1, per_page: 100 } }),
+          axios.get('/ai/cities'),
+        ]);
         availableVehicles.value = vRes.data.data;
-
-        const dRes = await axios.get('/drivers', { params: { status: 'Available', dispatchable: 1, per_page: 100 } });
         availableDrivers.value = dRes.data.data;
+        cities.value = cRes.data.cities || [];
       } catch (err) {
         console.error('Error fetching available assets:', err);
       }
     };
+
+    const runAIEstimate = async () => {
+      if (!createForm.value.vehicle_id || !createForm.value.source?.trim() || !createForm.value.destination?.trim()) {
+        aiEstimate.value = null;
+        return;
+      }
+      try {
+        const res = await axios.post('/ai/estimate-trip', {
+          vehicle_id: createForm.value.vehicle_id,
+          driver_id: createForm.value.driver_id || null,
+          source: createForm.value.source,
+          destination: createForm.value.destination,
+          cargo_weight_kg: createForm.value.cargo_weight_kg || null,
+        });
+        const data = res.data.data;
+        aiEstimate.value = data;
+        createForm.value.planned_distance_km = Math.round(data.route.distance_km);
+        createForm.value.revenue = Math.round(data.financials.estimated_revenue);
+        if (!createForm.value.cargo_weight_kg) {
+          createForm.value.cargo_weight_kg = Math.round(data.vehicle.cargo_weight_kg);
+        }
+      } catch (err) {
+        console.error('AI estimate error:', err);
+      }
+    };
+
+    watch(
+      () => [
+        createForm.value.vehicle_id,
+        createForm.value.driver_id,
+        createForm.value.source,
+        createForm.value.destination,
+        createForm.value.cargo_weight_kg,
+      ],
+      () => {
+        clearTimeout(aiDebounceTimeout);
+        aiDebounceTimeout = setTimeout(runAIEstimate, 350);
+      }
+    );
 
     const selectedVehicle = computed(() => {
       return availableVehicles.value.find(v => v.id === createForm.value.vehicle_id);
@@ -437,6 +524,7 @@ export default {
           planned_distance_km: 0,
           revenue: 0
         };
+        aiEstimate.value = null;
 
         // Reload data
         fetchTrips();
@@ -540,6 +628,8 @@ export default {
       trips,
       availableVehicles,
       availableDrivers,
+      cities,
+      aiEstimate,
       search,
       filters,
       pagination,

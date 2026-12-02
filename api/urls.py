@@ -24,6 +24,10 @@ urlpatterns = [
     # Dashboard Stats
     path('dashboard', views.DashboardView.as_view(), name='dashboard'),
 
+    # AI Trip & Profit Estimator
+    path('ai/cities', views.AICitiesView.as_view(), name='ai-cities'),
+    path('ai/estimate-trip', views.AIEstimateTripView.as_view(), name='ai-estimate-trip'),
+
     # Report Endpoints
     path('reports/fuel-efficiency', views.ReportViewSet.as_view({'get': 'fuel_efficiency'}), name='report-fuel-efficiency'),
     path('reports/fleet-utilization', views.ReportViewSet.as_view({'get': 'fleet_utilization'}), name='report-fleet-utilization'),

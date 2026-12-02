@@ -38,6 +38,12 @@ const routes = [
                 meta: { permission: 'trips.index' }
             },
             {
+                path: 'ai-estimator',
+                name: 'AIEstimator',
+                component: () => import('./views/AIEstimator.vue'),
+                meta: { permission: 'dashboard.view' }
+            },
+            {
                 path: 'maintenance',
                 name: 'Maintenance',
                 component: () => import('./views/Maintenance.vue'),

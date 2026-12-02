@@ -151,7 +151,7 @@
           <canvas id="statusChart"></canvas>
         </div>
         
-        <div class="grid grid-cols-2 gap-2 mt-6 pt-4 border-t border-slate-800/65 text-xs">
+        <div class="grid grid-cols-2 gap-2 mt-6 pt-4 border-t border-slate-800/70 text-xs">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             <span class="text-slate-400">Available: {{ kpis?.vehicles?.available || 0 }}</span>

@@ -19,7 +19,7 @@ from .serializers import (
     ExpenseSerializer, VehicleDocumentSerializer
 )
 from .permissions import HasRolePermission
-from .services import ReportAggregationService
+from .services import ReportAggregationService, AITripEstimatorService
 
 # ── Custom Pagination ──
 class LaravelPagination(PageNumberPagination):
@@ -252,6 +252,12 @@ class DriverViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
+        dispatchable = self.request.query_params.get('dispatchable')
+        if str(dispatchable) in ('1', 'true', 'True'):
+            qs = qs.filter(
+                status=Driver.Status.AVAILABLE,
+                license_expiry_date__gte=timezone.now().date(),
+            )
         return apply_query_params(
             qs, self.request, 
             search_fields=['name', 'license_number', 'contact_number'],
@@ -609,3 +615,58 @@ class ReportViewSet(viewsets.ViewSet):
                 ]
                 
             return StreamingHttpResponse(stream_csv(writer, header, qs, mapper), headers=response_headers)
+
+
+# ── AI Route, Cost & Profit Estimator Endpoints ──
+class AICitiesView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            'cities': AITripEstimatorService.get_supported_cities(),
+        })
+
+
+class AIEstimateTripView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data
+        vehicle_id = data.get('vehicle_id')
+        source = data.get('source', '').strip()
+        destination = data.get('destination', '').strip()
+        driver_id = data.get('driver_id')
+
+        if not vehicle_id or not source or not destination:
+            return Response(
+                {'error': 'vehicle_id, source, and destination are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        vehicle = get_object_or_404(Vehicle, id=vehicle_id)
+        driver = None
+        if driver_id:
+            driver = get_object_or_404(Driver, id=driver_id)
+
+        def to_float_or_none(val):
+            if val is None or val == '':
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        estimate = AITripEstimatorService().estimate_trip(
+            vehicle=vehicle,
+            source=source,
+            destination=destination,
+            driver=driver,
+            cargo_weight_kg=to_float_or_none(data.get('cargo_weight_kg')),
+            fuel_price_per_liter=to_float_or_none(data.get('fuel_price_per_liter')),
+            custom_distance_km=to_float_or_none(data.get('custom_distance_km')),
+            custom_revenue=to_float_or_none(data.get('custom_revenue')),
+        )
+        return Response({
+            'message': 'AI trip estimate calculated successfully.',
+            'data': estimate,
+        })

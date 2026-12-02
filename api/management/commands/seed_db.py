@@ -43,6 +43,8 @@ class Command(BaseCommand):
                     'reports.*',
                     'dashboard.view',
                     'trips.view',
+                    'users.index',
+                    'users.view',
                 ],
             },
             {
@@ -82,6 +84,35 @@ class Command(BaseCommand):
                     'trips.index',
                 ],
             },
+            {
+                'name': 'Maintenance Supervisor',
+                'slug': 'maintenance-supervisor',
+                'description': 'Oversees vehicle servicing, repairs, and compliance documents',
+                'permissions': [
+                    'maintenance.*',
+                    'documents.*',
+                    'vehicles.view',
+                    'vehicles.index',
+                    'vehicles.update',
+                    'dashboard.view',
+                ],
+            },
+            {
+                'name': 'Safety & Compliance Officer',
+                'slug': 'safety-officer',
+                'description': 'Monitors driver safety scores, license renewals, and fleet compliance',
+                'permissions': [
+                    'drivers.*',
+                    'documents.*',
+                    'vehicles.view',
+                    'vehicles.index',
+                    'trips.view',
+                    'trips.index',
+                    'dashboard.view',
+                    'users.index',
+                    'users.view',
+                ],
+            },
         ]
 
         roles = {}
@@ -89,68 +120,65 @@ class Command(BaseCommand):
             role = Role.objects.create(**rdata)
             roles[role.slug] = role
 
-        self.stdout.write('Seeding users...')
+        self.stdout.write('Seeding users and operational staff...')
         
         # Super Admin
-        admin_user = User.objects.create_superuser(
+        User.objects.create_superuser(
             username='admin@transitops.com',
             email='admin@transitops.com',
             password='password',
             first_name='Super',
             last_name='Admin',
-            role=roles['super-admin']
+            role=roles['super-admin'],
+            department='Executive Command',
+            designation='Operations Director',
+            phone='9810000001',
+            monthly_salary=Decimal('145000.00'),
         )
         
-        # Fleet Managers
-        User.objects.create_user(
-            username='rahul@transitops.com',
-            email='rahul@transitops.com',
-            password='password',
-            first_name='Rahul',
-            last_name='Sharma',
-            role=roles['fleet-manager']
-        )
-        User.objects.create_user(
-            username='priya@transitops.com',
-            email='priya@transitops.com',
-            password='password',
-            first_name='Priya',
-            last_name='Patel',
-            role=roles['fleet-manager']
-        )
-        
-        # Dispatchers
-        User.objects.create_user(
-            username='amit@transitops.com',
-            email='amit@transitops.com',
-            password='password',
-            first_name='Amit',
-            last_name='Singh',
-            role=roles['dispatcher']
-        )
-        User.objects.create_user(
-            username='neha@transitops.com',
-            email='neha@transitops.com',
-            password='password',
-            first_name='Neha',
-            last_name='Gupta',
-            role=roles['dispatcher']
-        )
-        
-        # Accountant
-        User.objects.create_user(
-            username='vikram@transitops.com',
-            email='vikram@transitops.com',
-            password='password',
-            first_name='Vikram',
-            last_name='Joshi',
-            role=roles['accountant']
-        )
+        staff_accounts = [
+            # Fleet Managers
+            ('rahul@transitops.com', 'Rahul', 'Sharma', 'fleet-manager', 'Fleet Operations', 'Senior Fleet Manager (West)', '9820001001', '78000.00'),
+            ('priya@transitops.com', 'Priya', 'Patel', 'fleet-manager', 'Fleet Operations', 'Regional Fleet Manager (Pune)', '9820001002', '72000.00'),
+            ('arjun@transitops.com', 'Arjun', 'Nair', 'fleet-manager', 'Fleet Operations', 'Regional Fleet Manager (South)', '9820001003', '74000.00'),
+            # Dispatchers
+            ('amit@transitops.com', 'Amit', 'Singh', 'dispatcher', 'Dispatch & Routing', 'Lead Trip Dispatcher', '9820002001', '46000.00'),
+            ('neha@transitops.com', 'Neha', 'Gupta', 'dispatcher', 'Dispatch & Routing', 'Night Shift Dispatcher', '9820002002', '42000.00'),
+            ('rohit@transitops.com', 'Rohit', 'Kulkarni', 'dispatcher', 'Dispatch & Routing', 'Corridor Coordinator (North)', '9820002003', '44000.00'),
+            # Accountants
+            ('vikram@transitops.com', 'Vikram', 'Joshi', 'accountant', 'Finance & Billing', 'Senior Fleet Accountant', '9820003001', '58000.00'),
+            ('meera@transitops.com', 'Meera', 'Iyer', 'accountant', 'Finance & Billing', 'Freight & Expense Analyst', '9820003002', '52000.00'),
+            # Maintenance Supervisors
+            ('sanjay@transitops.com', 'Sanjay', 'Chauhan', 'maintenance-supervisor', 'Workshop & Maintenance', 'Chief Fleet Mechanic', '9820004001', '48000.00'),
+            ('kavita@transitops.com', 'Kavita', 'Deshmukh', 'maintenance-supervisor', 'Workshop & Maintenance', 'Preventive Maintenance Lead', '9820004002', '45000.00'),
+            # Safety & Compliance Officers
+            ('ankit@transitops.com', 'Ankit', 'Sharma', 'safety-officer', 'Safety & Compliance', 'Fleet Safety Auditor', '9820005001', '50000.00'),
+            ('pooja@transitops.com', 'Pooja', 'Malhotra', 'safety-officer', 'Safety & Compliance', 'RTO & Compliance Officer', '9820005002', '47000.00'),
+        ]
+
+        for email, first_name, last_name, role_slug, dept, desig, phone, salary in staff_accounts:
+            User.objects.create_user(
+                username=email,
+                email=email,
+                password='password',
+                first_name=first_name,
+                last_name=last_name,
+                role=roles[role_slug],
+                department=dept,
+                designation=desig,
+                phone=phone,
+                monthly_salary=Decimal(salary),
+            )
         
         # Driver users
         driver_users = []
-        driver_names = ['Ravi Kumar', 'Suresh Yadav', 'Manoj Tiwari', 'Deepak Verma', 'Karan Mehta', 'Sandeep Nair', 'Ajay Reddy', 'Prakash Das']
-        for name in driver_names:
+        driver_names = [
+            'Ravi Kumar', 'Suresh Yadav', 'Manoj Tiwari', 'Deepak Verma',
+            'Karan Mehta', 'Sandeep Nair', 'Ajay Reddy', 'Prakash Das',
+            'Harish Patel', 'Vijay Singh', 'Ramesh Bhatt', 'Imran Khan',
+            'Nitin Joshi', 'Ganesh More',
+        ]
+        for idx, name in enumerate(driver_names):
             first_name, last_name = name.split(' ', 1)
             email = f"{first_name.lower()}.{last_name.lower()}@transitops.com"
             user = User.objects.create_user(
@@ -159,7 +187,11 @@ class Command(BaseCommand):
                 password='password',
                 first_name=first_name,
                 last_name=last_name,
-                role=roles['driver']
+                role=roles['driver'],
+                department='Driver Fleet',
+                designation='Commercial Fleet Driver',
+                phone=f"98765432{10 + idx:02d}",
+                monthly_salary=Decimal(26000 + (idx % 4) * 2500),
             )
             driver_users.append(user)
 
@@ -187,14 +219,20 @@ class Command(BaseCommand):
         
         now = timezone.now()
         drivers_data = [
-            {'name': 'Ravi Kumar', 'license_number': 'DL-2020-0012345', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=240)).date(), 'contact_number': '9876543210', 'safety_score': 95.5, 'status': Driver.Status.AVAILABLE, 'user': driver_users[0]},
-            {'name': 'Suresh Yadav', 'license_number': 'UP-2019-0098765', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=28)).date(), 'contact_number': '9876543211', 'safety_score': 88.0, 'status': Driver.Status.ON_TRIP, 'user': driver_users[1]},
-            {'name': 'Manoj Tiwari', 'license_number': 'MH-2021-0056789', 'license_category': 'LMV', 'license_expiry_date': (now + timezone.timedelta(days=420)).date(), 'contact_number': '9876543212', 'safety_score': 92.0, 'status': Driver.Status.AVAILABLE, 'user': driver_users[2]},
-            {'name': 'Deepak Verma', 'license_number': 'DL-2018-0034567', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=6)).date(), 'contact_number': '9876543213', 'safety_score': 78.5, 'status': Driver.Status.AVAILABLE, 'user': driver_users[3]},
-            {'name': 'Karan Mehta', 'license_number': 'GJ-2022-0023456', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=600)).date(), 'contact_number': '9876543214', 'safety_score': 97.0, 'status': Driver.Status.AVAILABLE, 'user': driver_users[4]},
-            {'name': 'Sandeep Nair', 'license_number': 'KA-2020-0045678', 'license_category': 'LMV', 'license_expiry_date': (now + timezone.timedelta(days=14)).date(), 'contact_number': '9876543215', 'safety_score': 85.0, 'status': Driver.Status.OFF_DUTY, 'user': driver_users[5]},
-            {'name': 'Ajay Reddy', 'license_number': 'TN-2019-0067890', 'license_category': 'HMV', 'license_expiry_date': (now - timezone.timedelta(days=10)).date(), 'contact_number': '9876543216', 'safety_score': 60.0, 'status': Driver.Status.SUSPENDED, 'user': driver_users[6]},
-            {'name': 'Prakash Das', 'license_number': 'WB-2021-0078901', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=180)).date(), 'contact_number': '9876543217', 'safety_score': 90.0, 'status': Driver.Status.ON_TRIP, 'user': driver_users[7]},
+            {'name': 'Ravi Kumar', 'license_number': 'DL-2020-0012345', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=240)).date(), 'contact_number': '9876543210', 'safety_score': 95.5, 'daily_salary': Decimal('1100.00'), 'per_km_rate': Decimal('2.80'), 'daily_expense_allowance': Decimal('500.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[0]},
+            {'name': 'Suresh Yadav', 'license_number': 'UP-2019-0098765', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=28)).date(), 'contact_number': '9876543211', 'safety_score': 88.0, 'daily_salary': Decimal('1050.00'), 'per_km_rate': Decimal('2.60'), 'daily_expense_allowance': Decimal('480.00'), 'status': Driver.Status.ON_TRIP, 'user': driver_users[1]},
+            {'name': 'Manoj Tiwari', 'license_number': 'MH-2021-0056789', 'license_category': 'LMV', 'license_expiry_date': (now + timezone.timedelta(days=420)).date(), 'contact_number': '9876543212', 'safety_score': 92.0, 'daily_salary': Decimal('850.00'), 'per_km_rate': Decimal('2.10'), 'daily_expense_allowance': Decimal('400.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[2]},
+            {'name': 'Deepak Verma', 'license_number': 'DL-2018-0034567', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=6)).date(), 'contact_number': '9876543213', 'safety_score': 78.5, 'daily_salary': Decimal('950.00'), 'per_km_rate': Decimal('2.40'), 'daily_expense_allowance': Decimal('450.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[3]},
+            {'name': 'Karan Mehta', 'license_number': 'GJ-2022-0023456', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=600)).date(), 'contact_number': '9876543214', 'safety_score': 97.0, 'daily_salary': Decimal('1250.00'), 'per_km_rate': Decimal('3.20'), 'daily_expense_allowance': Decimal('550.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[4]},
+            {'name': 'Sandeep Nair', 'license_number': 'KA-2020-0045678', 'license_category': 'LMV', 'license_expiry_date': (now + timezone.timedelta(days=14)).date(), 'contact_number': '9876543215', 'safety_score': 85.0, 'daily_salary': Decimal('820.00'), 'per_km_rate': Decimal('2.00'), 'daily_expense_allowance': Decimal('380.00'), 'status': Driver.Status.OFF_DUTY, 'user': driver_users[5]},
+            {'name': 'Ajay Reddy', 'license_number': 'TN-2019-0067890', 'license_category': 'HMV', 'license_expiry_date': (now - timezone.timedelta(days=10)).date(), 'contact_number': '9876543216', 'safety_score': 60.0, 'daily_salary': Decimal('900.00'), 'per_km_rate': Decimal('2.20'), 'daily_expense_allowance': Decimal('420.00'), 'status': Driver.Status.SUSPENDED, 'user': driver_users[6]},
+            {'name': 'Prakash Das', 'license_number': 'WB-2021-0078901', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=180)).date(), 'contact_number': '9876543217', 'safety_score': 90.0, 'daily_salary': Decimal('1150.00'), 'per_km_rate': Decimal('2.90'), 'daily_expense_allowance': Decimal('520.00'), 'status': Driver.Status.ON_TRIP, 'user': driver_users[7]},
+            {'name': 'Harish Patel', 'license_number': 'GJ-2021-0089123', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=365)).date(), 'contact_number': '9876543218', 'safety_score': 94.0, 'daily_salary': Decimal('1150.00'), 'per_km_rate': Decimal('3.00'), 'daily_expense_allowance': Decimal('500.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[8]},
+            {'name': 'Vijay Singh', 'license_number': 'RJ-2022-0091234', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=510)).date(), 'contact_number': '9876543219', 'safety_score': 96.5, 'daily_salary': Decimal('1300.00'), 'per_km_rate': Decimal('3.40'), 'daily_expense_allowance': Decimal('600.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[9]},
+            {'name': 'Ramesh Bhatt', 'license_number': 'MH-2020-0032145', 'license_category': 'LMV', 'license_expiry_date': (now + timezone.timedelta(days=290)).date(), 'contact_number': '9876543220', 'safety_score': 91.0, 'daily_salary': Decimal('800.00'), 'per_km_rate': Decimal('1.95'), 'daily_expense_allowance': Decimal('380.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[10]},
+            {'name': 'Imran Khan', 'license_number': 'MP-2021-0043256', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=480)).date(), 'contact_number': '9876543221', 'safety_score': 93.5, 'daily_salary': Decimal('1200.00'), 'per_km_rate': Decimal('3.10'), 'daily_expense_allowance': Decimal('520.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[11]},
+            {'name': 'Nitin Joshi', 'license_number': 'KA-2022-0054367', 'license_category': 'LMV', 'license_expiry_date': (now + timezone.timedelta(days=340)).date(), 'contact_number': '9876543222', 'safety_score': 89.5, 'daily_salary': Decimal('860.00'), 'per_km_rate': Decimal('2.15'), 'daily_expense_allowance': Decimal('400.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[12]},
+            {'name': 'Ganesh More', 'license_number': 'MH-2023-0065478', 'license_category': 'HMV', 'license_expiry_date': (now + timezone.timedelta(days=720)).date(), 'contact_number': '9876543223', 'safety_score': 95.0, 'daily_salary': Decimal('1220.00'), 'per_km_rate': Decimal('3.15'), 'daily_expense_allowance': Decimal('540.00'), 'status': Driver.Status.AVAILABLE, 'user': driver_users[13]},
         ]
 
         drivers = []

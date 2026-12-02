@@ -31,6 +31,10 @@ class Role(models.Model):
 
 class User(AbstractUser):
     role = models.ForeignKey(Role, on_delete=models.SET_NULL, null=True, blank=True, related_name='users')
+    department = models.CharField(max_length=100, blank=True, default='')
+    designation = models.CharField(max_length=100, blank=True, default='')
+    phone = models.CharField(max_length=30, blank=True, default='')
+    monthly_salary = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -109,6 +113,9 @@ class Driver(models.Model):
     license_expiry_date = models.DateField()
     contact_number = models.CharField(max_length=255)
     safety_score = models.DecimalField(max_digits=5, decimal_places=2, default=100.00)
+    daily_salary = models.DecimalField(max_digits=10, decimal_places=2, default=900.00)
+    per_km_rate = models.DecimalField(max_digits=8, decimal_places=2, default=2.50)
+    daily_expense_allowance = models.DecimalField(max_digits=10, decimal_places=2, default=450.00)
     status = models.CharField(max_length=50, choices=Status.choices, default=Status.AVAILABLE)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='driver_profiles')
     
